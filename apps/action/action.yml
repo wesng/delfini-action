@@ -1,0 +1,49 @@
+name: 'Delfini'
+description: >
+  Checks whether a PR's code changes contradict the project's source-of-truth
+  documentation and posts a structured review comment.
+
+# Scoping which documents Delfini analyses (in precedence order):
+#   1. `.delfinidocs` at the repo root — gitignore-style allowlist of paths
+#      and globs (e.g. "docs/**", "_bmad-output/planning-artifacts/*.md").
+#      When present, it REPLACES `docs_path` as the scope source; doc authors
+#      can self-serve without editing workflow YAML.
+#   2. `docs_path` input below — used when `.delfinidocs` is absent.
+#
+# Excluding individual documents (applied on top of the scope above):
+#   1. A `.delfiniignore` file at the repo root (gitignore syntax), or
+#   2. YAML front-matter inside a .md file: "delfini: ignore" (shorthand)
+#      or "delfini: { ignore: true, reason: '...' }" (with a reason field).
+# See apps/action/README.md for examples and semantics.
+
+inputs:
+  docs_path:
+    description: >
+      Path to source-of-truth markdown documents (relative to repo root).
+      Ignored when a `.delfinidocs` file exists at the repo root.
+    required: false
+    default: 'docs'
+  enforcement:
+    description: >
+      "required" blocks merge on FAIL; "warning" is advisory only.
+    required: false
+    default: 'warning'
+  confidence_threshold:
+    description: >
+      Minimum confidence score (0.0–1.0) for the quality gate.
+      Findings below this threshold get demoted to "Possible issues".
+    required: false
+    default: '0.6'
+
+# Environment variables (set via GitHub Actions secrets / env):
+#
+#   LLM_API_KEY        — Required. API key for the LLM provider.
+#   LLM_PROVIDER       — Optional (default: "anthropic"). One of: anthropic, openai.
+#   LLM_MODEL          — Optional. Overrides the provider's default model.
+#   LANGSMITH_API_KEY   — Optional. When present alongside LANGSMITH_TRACING=true,
+#                         enables per-run LangSmith tracing for debuggability.
+#   LANGSMITH_TRACING   — Optional (default: "false"). Set to "true" to emit traces.
+
+runs:
+  using: 'node20'
+  main: 'dist/index.js'
